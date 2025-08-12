@@ -42,6 +42,8 @@ export async function getVendorById(vendorId) {
 
 // Create vendor
 export async function createVendor(vendorData) {
+  console.log(vendorData);
+
   try {
     const response = await fetch(`${API_BASE_URL}/vendors`, {
       method: "POST",

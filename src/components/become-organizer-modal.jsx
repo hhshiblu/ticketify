@@ -22,8 +22,13 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { User, Mail, Phone, Building, MapPin, FileText } from "lucide-react";
-
-export function BecomeOrganizerModal({ children, className }) {
+import { createVendor } from "../../action/vendorActions";
+export function BecomeOrganizerModal({
+  children,
+  className,
+  isOpen,
+  setIsOpen,
+}) {
   const [formData, setFormData] = useState({
     organizerName: "",
     email: "",
@@ -36,26 +41,43 @@ export function BecomeOrganizerModal({ children, className }) {
     agreeTerms: false,
   });
 
-  const [isOpen, setIsOpen] = useState(false);
+  // const [isOpen, setIsOpen] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Handle form submission here
-    console.log("Organizer application:", formData);
-    // Close modal and show success message
-    setIsOpen(false);
-    // Reset form
-    setFormData({
-      organizerName: "",
-      email: "",
-      phone: "",
-      companyName: "",
-      companyAddress: "",
-      eventTypes: [],
-      experience: "",
-      description: "",
-      agreeTerms: false,
-    });
+
+    const vendorPayload = {
+      name: formData.organizerName,
+      email: formData.email,
+      phone: formData.phone,
+      address: formData.companyAddress,
+      company_name: formData.companyName,
+      business_type: "sports", // প্রয়োজনে dynamic করো
+      event_types: formData.eventTypes, // JSON array
+      experience: formData.experience,
+      description: formData.description,
+    };
+
+    const res = await createVendor(vendorPayload);
+    console.log(res);
+
+    if (res.success) {
+      console.log("Vendor created:", res);
+      setIsOpen(false);
+      setFormData({
+        organizerName: "",
+        email: "",
+        phone: "",
+        companyName: "",
+        companyAddress: "",
+        eventTypes: [],
+        experience: "",
+        description: "",
+        agreeTerms: false,
+      });
+    } else {
+      console.error("Error creating vendor:", res.message);
+    }
   };
 
   const handleEventTypeChange = (eventType, checked) => {
@@ -77,7 +99,7 @@ export function BecomeOrganizerModal({ children, className }) {
       <DialogTrigger asChild className={className}>
         {children}
       </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[99vw] md:w-[678px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-2xl font-bold text-[#00453e]">
             Become an Event Organizer

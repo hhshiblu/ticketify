@@ -24,7 +24,6 @@ const breadcrumbMap = {
   "/seller": "Overview",
   "/seller/events": "My Events",
   "/seller/tickets": "Ticket Sales",
-  "/seller/analytics": "Analytics",
   "/seller/earnings": "Earnings",
   "/seller/profile": "Profile",
 };

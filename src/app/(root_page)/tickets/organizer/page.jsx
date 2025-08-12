@@ -17,6 +17,7 @@ import {
   Megaphone,
 } from "lucide-react";
 import { OrganizerRegistrationForm } from "@/components/tickets/organizer-registration-form";
+import { BecomeOrganizerModal } from "@/components/become-organizer-modal";
 
 export default function OrganizerPage() {
   const [isFormOpen, setIsFormOpen] = React.useState(false);
@@ -175,9 +176,10 @@ export default function OrganizerPage() {
         </div>
       </footer>
 
-      <OrganizerRegistrationForm
+      <BecomeOrganizerModal
         isOpen={isFormOpen}
         onClose={() => setIsFormOpen(false)}
+        setIsOpen={setIsFormOpen}
       />
     </div>
   );

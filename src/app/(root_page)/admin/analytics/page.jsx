@@ -15,12 +15,40 @@ import {
   Calendar,
   Download,
 } from "lucide-react";
+import { getAdminAnalytics } from "../../../../../action/adminActions";
 
-export default function AdminAnalytics() {
+export default async function AdminAnalytics() {
+  // Fetch analytics data from backend
+  const analyticsResult = await getAdminAnalytics();
+  const analyticsData = analyticsResult.success ? analyticsResult.data : {};
+
+  // Format analytics data
+  const revenueAnalytics = analyticsData.revenue_analytics || [];
+  const categoryAnalytics = analyticsData.category_analytics || [];
+  const topVendorsData = analyticsData.top_vendors || [];
+  const userTrends = analyticsData.user_trends || [];
+  // Calculate totals from analytics data
+  const totalRevenue = revenueAnalytics.reduce(
+    (sum, item) => sum + (parseFloat(item.revenue) || 0),
+    0
+  );
+  const totalTickets = revenueAnalytics.reduce(
+    (sum, item) => sum + (parseInt(item.orders) || 0),
+    0
+  );
+  const totalUsers = userTrends.reduce(
+    (sum, item) => sum + (parseInt(item.new_users) || 0),
+    0
+  );
+  const totalEvents = categoryAnalytics.reduce(
+    (sum, item) => sum + (parseInt(item.total_events) || 0),
+    0
+  );
+
   const metrics = [
     {
       title: "Total Revenue",
-      value: "$45,231.89",
+      value: `৳${totalRevenue.toFixed(2)}`,
       change: "+20.1%",
       trend: "up",
       icon: DollarSign,
@@ -28,7 +56,7 @@ export default function AdminAnalytics() {
     },
     {
       title: "Ticket Sales",
-      value: "12,234",
+      value: totalTickets.toString(),
       change: "+8.2%",
       trend: "up",
       icon: Ticket,
@@ -36,7 +64,7 @@ export default function AdminAnalytics() {
     },
     {
       title: "New Users",
-      value: "1,549",
+      value: totalUsers.toString(),
       change: "+5.7%",
       trend: "up",
       icon: Users,
@@ -44,7 +72,7 @@ export default function AdminAnalytics() {
     },
     {
       title: "Active Events",
-      value: "156",
+      value: totalEvents.toString(),
       change: "-2.1%",
       trend: "down",
       icon: Calendar,
@@ -52,21 +80,19 @@ export default function AdminAnalytics() {
     },
   ];
 
-  const topEvents = [
-    { name: "Premier League Final", tickets: 1250, revenue: "$62,500" },
-    { name: "Cricket World Cup", tickets: 890, revenue: "$66,750" },
-    { name: "Tennis Championship", tickets: 650, revenue: "$65,000" },
-    { name: "Basketball Finals", tickets: 580, revenue: "$58,000" },
-    { name: "Rugby Tournament", tickets: 420, revenue: "$42,000" },
-  ];
+  // Format top events from category analytics
+  const topEvents = categoryAnalytics.map((category) => ({
+    name: category.category || "Unknown Category",
+    tickets: category.total_capacity || 0,
+    revenue: `৳${(parseFloat(category.total_capacity * 50) || 0).toFixed(2)}`, // Estimated revenue
+  }));
 
-  const topVendors = [
-    { name: "Sports Events Ltd", events: 25, revenue: "$125,000" },
-    { name: "Cricket Pro", events: 18, revenue: "$89,500" },
-    { name: "Tennis Masters", events: 12, revenue: "$67,200" },
-    { name: "Hoops Events", events: 8, revenue: "$34,800" },
-    { name: "Rugby Central", events: 6, revenue: "$28,400" },
-  ];
+  // Format top vendors from database
+  const topVendors = topVendorsData.map((vendor) => ({
+    name: vendor.vendor_name || "Unknown Vendor",
+    events: vendor.total_events || 0,
+    revenue: `৳${(parseFloat(vendor.total_revenue) || 0).toFixed(2)}`,
+  }));
 
   return (
     <div className="space-y-6">

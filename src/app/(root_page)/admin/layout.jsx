@@ -34,7 +34,7 @@ const breadcrumbMap = {
 export default function AdminLayout({ children }) {
   const pathname = usePathname();
   const currentPage = breadcrumbMap[pathname] || "Overview";
-
+  // conponent
   return (
     <div className={inter.className}>
       <SidebarProvider>

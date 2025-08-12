@@ -17,68 +17,69 @@ import {
   Eye,
   MoreHorizontal,
 } from "lucide-react";
+import { getAdminDashboardStats } from "../../../../action/adminActions";
 
-export default function AdminDashboard() {
+export default async function AdminDashboard() {
+  // Fetch dashboard data from backend
+  const dashboardResult = await getAdminDashboardStats();
+  const dashboardData = dashboardResult.success ? dashboardResult.data : {};
+
+  // Format stats with dynamic data
   const stats = [
     {
       title: "Total Revenue",
-      value: "$45,231.89",
+      value: `৳${(parseFloat(dashboardData.total_revenue) || 0).toFixed(2)}`,
       change: "+20.1%",
       trend: "up",
       icon: DollarSign,
     },
     {
       title: "Active Events",
-      value: "156",
+      value: dashboardData.active_events?.toString() || "0",
       change: "+12.5%",
       trend: "up",
       icon: Calendar,
     },
     {
       title: "Tickets Sold",
-      value: "12,234",
+      value: dashboardData.total_tickets?.toString() || "0",
       change: "+8.2%",
       trend: "up",
       icon: Ticket,
     },
     {
       title: "Total Users",
-      value: "8,549",
+      value: dashboardData.total_users?.toString() || "0",
       change: "+5.7%",
       trend: "up",
       icon: Users,
     },
   ];
 
-  const recentEvents = [
-    {
-      id: 1,
-      name: "Premier League Final",
-      vendor: "Sports Events Ltd",
-      date: "2024-05-15",
-      ticketsSold: 1250,
-      revenue: "$62,500",
-      status: "active",
-    },
-    {
-      id: 2,
-      name: "Cricket World Cup",
-      vendor: "Cricket Pro",
-      date: "2024-06-20",
-      ticketsSold: 890,
-      revenue: "$66,750",
-      status: "active",
-    },
-    {
-      id: 3,
-      name: "Tennis Championship",
-      vendor: "Tennis Masters",
-      date: "2024-07-10",
-      ticketsSold: 650,
-      revenue: "$65,000",
-      status: "pending",
-    },
-  ];
+  // Format recent events from database
+  const recentEvents = (dashboardData.recent_events || []).map((event) => ({
+    id: event.id,
+    name: event.title || "Unknown Event",
+    vendor: event.vendor_name || "Unknown Vendor",
+    date: event.event_date
+      ? new Date(event.event_date).toLocaleDateString()
+      : "Unknown Date",
+    ticketsSold: event.capacity || 0,
+    revenue: `৳${(parseFloat(event.price) || 0).toFixed(2)}`,
+    status: event.status || "pending",
+  }));
+
+  // Format recent orders from database
+  const recentOrders = (dashboardData.recent_orders || []).map((order) => ({
+    id: order.id,
+    event: order.event_title || "Unknown Event",
+    buyer: order.buyer_name || "Unknown Buyer",
+    amount: `৳${(parseFloat(order.total_amount) || 0).toFixed(2)}`,
+    status: order.status || "pending",
+    date: order.created_at
+      ? new Date(order.created_at).toLocaleDateString()
+      : "Unknown Date",
+  }));
 
   return (
     <div className="space-y-8">

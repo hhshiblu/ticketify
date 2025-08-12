@@ -25,7 +25,7 @@ export function PartnershipSlider() {
           {partners.map((partner, index) => (
             <div key={index} className="flex-shrink-0 mx-8">
               <Image
-                src="/title-logo.svg"
+                src="/m.jpg"
                 alt={partner.name}
                 width={120}
                 height={60}
@@ -41,7 +41,7 @@ export function PartnershipSlider() {
               aria-hidden="true"
             >
               <Image
-                src="/title-logo.svg"
+                src="/m1.png"
                 alt={partner.name}
                 width={120}
                 height={60}

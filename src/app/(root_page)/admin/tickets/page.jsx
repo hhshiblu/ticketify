@@ -1,6 +1,3 @@
-"use client";
-
-import { useState } from "react";
 import {
   Card,
   CardContent,
@@ -12,52 +9,56 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Search, Filter, Download, Eye, Ban, CheckCircle } from "lucide-react";
+import {
+  getAllTickets,
+  getDashboardStats,
+} from "../../../../../action/adminActions";
 
-export default function AdminTicketsPage() {
-  const [searchTerm, setSearchTerm] = useState("");
+export default async function AdminTicketsPage() {
+  // Fetch tickets data and dashboard stats from backend
+  const [ticketsResult, dashboardStats] = await Promise.all([
+    getAllTickets(),
+    getDashboardStats(),
+  ]);
 
-  const tickets = [
-    {
-      id: "TKT001",
-      eventName: "Bangladesh vs India Cricket",
-      customerName: "Ahmed Hassan",
-      customerEmail: "ahmed@example.com",
-      ticketType: "VIP",
-      quantity: 2,
-      totalAmount: 5000,
-      status: "active",
-      purchaseDate: "2024-01-15",
-      qrCode: "QR123456789",
-    },
-    {
-      id: "TKT002",
-      eventName: "Dhaka Premier League Final",
-      customerName: "Fatima Khan",
-      customerEmail: "fatima@example.com",
-      ticketType: "Premium",
-      quantity: 4,
-      totalAmount: 8000,
-      status: "used",
-      purchaseDate: "2024-01-14",
-      qrCode: "QR987654321",
-    },
-    {
-      id: "TKT003",
-      eventName: "Bangladesh vs Sri Lanka",
-      customerName: "Karim Rahman",
-      customerEmail: "karim@example.com",
-      ticketType: "General",
-      quantity: 1,
-      totalAmount: 800,
-      status: "cancelled",
-      purchaseDate: "2024-01-13",
-      qrCode: "QR456789123",
-    },
-  ];
+  const ticketsData = ticketsResult.success
+    ? ticketsResult.data
+    : { tickets: [], total: 0 };
+
+  const stats = dashboardStats.success ? dashboardStats.data : {};
+
+  // Calculate ticket statistics
+  const ticketStats = {
+    totalTickets: stats.total_tickets || 0,
+    activeTickets:
+      ticketsData.tickets?.filter((t) => t.status === "active").length || 0,
+    usedTickets:
+      ticketsData.tickets?.filter((t) => t.status === "used").length || 0,
+    cancelledTickets:
+      ticketsData.tickets?.filter((t) => t.status === "cancelled").length || 0,
+    totalRevenue: stats.total_revenue || 0,
+  };
+
+  // Format tickets from database
+  const tickets = (ticketsData.tickets || []).map((ticket) => ({
+    id: ticket.id,
+    eventName: ticket.event_title || "Unknown Event",
+    customerName: ticket.buyer_name || "Unknown Buyer",
+    customerEmail: ticket.buyer_email || "No email",
+    ticketType: ticket.ticket_type_name || "Standard",
+    quantity: ticket.quantity || 1,
+    totalAmount: parseFloat(ticket.total_amount) || 0,
+    status: ticket.status || "active",
+    purchaseDate: ticket.created_at
+      ? new Date(ticket.created_at).toLocaleDateString()
+      : "Unknown Date",
+    qrCode: `QR${ticket.id}`,
+  }));
 
   const getStatusColor = (status) => {
     switch (status) {
       case "active":
+      case "confirmed":
         return "bg-green-100 text-green-800";
       case "used":
         return "bg-blue-100 text-blue-800";
@@ -69,13 +70,6 @@ export default function AdminTicketsPage() {
         return "bg-gray-100 text-gray-800";
     }
   };
-
-  const filteredTickets = tickets.filter(
-    (ticket) =>
-      ticket.eventName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      ticket.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      ticket.id.toLowerCase().includes(searchTerm.toLowerCase())
-  );
 
   return (
     <div className="space-y-6">
@@ -113,7 +107,9 @@ export default function AdminTicketsPage() {
                 <p className="text-sm font-medium text-gray-600">
                   Active Tickets
                 </p>
-                <p className="text-2xl font-bold text-gray-900">1,234</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {ticketStats.activeTickets}
+                </p>
               </div>
             </div>
           </CardContent>
@@ -128,7 +124,9 @@ export default function AdminTicketsPage() {
                 <p className="text-sm font-medium text-gray-600">
                   Used Tickets
                 </p>
-                <p className="text-2xl font-bold text-gray-900">856</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {ticketStats.usedTickets}
+                </p>
               </div>
             </div>
           </CardContent>
@@ -141,7 +139,9 @@ export default function AdminTicketsPage() {
               </div>
               <div className="ml-4">
                 <p className="text-sm font-medium text-gray-600">Cancelled</p>
-                <p className="text-2xl font-bold text-gray-900">45</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {ticketStats.cancelledTickets}
+                </p>
               </div>
             </div>
           </CardContent>
@@ -156,29 +156,14 @@ export default function AdminTicketsPage() {
                 <p className="text-sm font-medium text-gray-600">
                   Total Revenue
                 </p>
-                <p className="text-2xl font-bold text-gray-900">৳2,45,000</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  ৳{ticketStats.totalRevenue.toLocaleString()}
+                </p>
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
-
-      {/* Search and Filters */}
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              <Input
-                placeholder="Search tickets by ID, event, or customer..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
 
       {/* Tickets Table */}
       <Card>
@@ -221,7 +206,7 @@ export default function AdminTicketsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredTickets.map((ticket) => (
+                  {tickets.map((ticket) => (
                     <tr key={ticket.id} className="border-b hover:bg-gray-50">
                       <td className="py-3 px-4 font-medium">{ticket.id}</td>
                       <td className="py-3 px-4">

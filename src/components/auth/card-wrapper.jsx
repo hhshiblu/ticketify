@@ -11,10 +11,10 @@ function CardWrapper({
   showSocial,
 }) {
   return (
-    <div className=" w-[99vw] 600px:w-[500px] bg-white shadow-md rounded-md p-4 mx-auto">
+    <div className=" w-[99vw] md:w-[500px] bg-white shadow-md rounded-md p-4 mx-auto">
       <div className="text-center">{headerLabel}</div>
       {children}
-      <div>{showSocial && <Social />}</div>
+      <div className="w-full">{showSocial && <Social />}</div>
       <div className="pt-2">
         <BackButton
           BackButtonLavel={BackButtonLavel}

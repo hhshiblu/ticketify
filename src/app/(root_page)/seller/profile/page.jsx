@@ -12,8 +12,25 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Save, Camera, Star, MapPin, Calendar, Mail } from "lucide-react";
+import {
+  getVendorById,
+  getVendorStats,
+  getVendorWithEvents,
+} from "../../../../../action/eventActions";
 
-export default function SellerProfile() {
+export default async function SellerProfile() {
+  const vendorId = "1"; // Default vendor ID for now
+
+  // Fetch data from backend
+  const [vendorResult, statsResult, eventsResult] = await Promise.all([
+    getVendorById(vendorId),
+    getVendorStats(vendorId),
+    getVendorWithEvents(vendorId),
+  ]);
+
+  const vendor = vendorResult.success ? vendorResult.data : {};
+  const stats = statsResult.success ? statsResult.data : {};
+  const events = eventsResult.success ? eventsResult.data : [];
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -54,8 +71,12 @@ export default function SellerProfile() {
                 </Button>
               </div>
               <div className="text-center">
-                <h3 className="font-semibold text-lg">Sports Events Ltd</h3>
-                <p className="text-gray-500">Premium Event Organizer</p>
+                <h3 className="font-semibold text-lg">
+                  {vendor?.company_name || vendor?.name || "Unknown Company"}
+                </h3>
+                <p className="text-gray-500">
+                  {vendor?.business_type || "Event Organizer"}
+                </p>
                 <div className="flex items-center justify-center gap-1 mt-2">
                   <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
                   <span className="text-sm font-medium">4.8</span>
@@ -67,29 +88,43 @@ export default function SellerProfile() {
             <div className="space-y-3 text-sm">
               <div className="flex items-center gap-2 text-gray-600">
                 <Calendar className="h-4 w-4" />
-                <span>Member since Jan 2023</span>
+                <span>
+                  Member since{" "}
+                  {vendor?.created_at
+                    ? new Date(vendor.created_at).toLocaleDateString("en-US", {
+                        month: "short",
+                        year: "numeric",
+                      })
+                    : "Jan 2023"}
+                </span>
               </div>
               <div className="flex items-center gap-2 text-gray-600">
                 <MapPin className="h-4 w-4" />
-                <span>London, United Kingdom</span>
+                <span>{vendor?.address || "Location not specified"}</span>
               </div>
               <div className="flex items-center gap-2 text-gray-600">
                 <Mail className="h-4 w-4" />
-                <span>contact@sportsevents.com</span>
+                <span>{vendor?.email || "Email not specified"}</span>
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-4 pt-4 border-t">
               <div className="text-center">
-                <div className="text-lg font-bold text-gray-900">25</div>
+                <div className="text-lg font-bold text-gray-900">
+                  {stats?.total_events || 0}
+                </div>
                 <div className="text-xs text-gray-500">Events</div>
               </div>
               <div className="text-center">
-                <div className="text-lg font-bold text-gray-900">2.8K</div>
+                <div className="text-lg font-bold text-gray-900">
+                  {stats?.total_tickets_sold || 0}
+                </div>
                 <div className="text-xs text-gray-500">Tickets</div>
               </div>
               <div className="text-center">
-                <div className="text-lg font-bold text-gray-900">$125K</div>
+                <div className="text-lg font-bold text-gray-900">
+                  ৳{(stats?.total_revenue || 0).toFixed(0)}
+                </div>
                 <div className="text-xs text-gray-500">Revenue</div>
               </div>
             </div>
@@ -110,11 +145,17 @@ export default function SellerProfile() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="company-name">Company Name</Label>
-                  <Input id="company-name" defaultValue="Sports Events Ltd" />
+                  <Input
+                    id="company-name"
+                    defaultValue={vendor?.company_name || ""}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="contact-person">Contact Person</Label>
-                  <Input id="contact-person" defaultValue="John Smith" />
+                  <Input
+                    id="contact-person"
+                    defaultValue={vendor?.name || ""}
+                  />
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -123,24 +164,26 @@ export default function SellerProfile() {
                   <Input
                     id="email"
                     type="email"
-                    defaultValue="contact@sportsevents.com"
+                    defaultValue={vendor?.email || ""}
                   />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="phone">Phone Number</Label>
-                  <Input id="phone" defaultValue="+1 234 567 8900" />
+                  <Input id="phone" defaultValue={vendor?.phone || ""} />
                 </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="website">Website</Label>
-                <Input id="website" defaultValue="https://sportsevents.com" />
+                <Input id="website" defaultValue={vendor?.website || ""} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="description">Company Description</Label>
                 <Textarea
                   id="description"
                   rows={4}
-                  defaultValue="We are a premier sports event organizer specializing in football, cricket, and tennis tournaments. With over 10 years of experience, we deliver exceptional sporting experiences."
+                  defaultValue={
+                    vendor?.description || "No description available"
+                  }
                 />
               </div>
             </CardContent>
@@ -158,13 +201,19 @@ export default function SellerProfile() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="business-type">Business Type</Label>
-                  <Input id="business-type" defaultValue="Limited Company" />
+                  <Input
+                    id="business-type"
+                    defaultValue={vendor?.business_type || ""}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="registration-number">
                     Registration Number
                   </Label>
-                  <Input id="registration-number" defaultValue="12345678" />
+                  <Input
+                    id="registration-number"
+                    defaultValue={vendor?.registration_number || ""}
+                  />
                 </div>
               </div>
               <div className="space-y-2">
@@ -172,7 +221,7 @@ export default function SellerProfile() {
                 <Textarea
                   id="address"
                   rows={3}
-                  defaultValue="123 Sports Avenue, London, UK, SW1A 1AA"
+                  defaultValue={vendor?.address || ""}
                 />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

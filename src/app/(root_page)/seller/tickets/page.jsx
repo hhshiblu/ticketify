@@ -11,55 +11,25 @@ import {
   QrCode,
 } from "lucide-react";
 import Link from "next/link";
+import {
+  getVendorSoldTickets,
+  getVendorTicketStatsByStatus,
+} from "../../../../../action/eventActions";
 
-export default function UserTicketsPage() {
-  const tickets = [
-    {
-      id: 1,
-      eventTitle: "Premier League Final",
-      eventDate: "2024-05-15",
-      eventTime: "15:00",
-      venue: "Wembley Stadium, London",
-      ticketType: "VIP Premium",
-      seatInfo: "Section A, Row 5, Seat 12-13",
-      quantity: 2,
-      totalPrice: "$300.00",
-      purchaseDate: "2024-01-10",
-      status: "confirmed",
-      qrCode: "QR123456789",
-      image: "/placeholder.svg?height=200&width=300",
-    },
-    {
-      id: 2,
-      eventTitle: "Cricket World Cup Semi-Final",
-      eventDate: "2024-06-20",
-      eventTime: "14:30",
-      venue: "Lord's Cricket Ground, London",
-      ticketType: "Standard",
-      seatInfo: "Section C, Row 15, Seat 8-11",
-      quantity: 4,
-      totalPrice: "$180.00",
-      purchaseDate: "2024-01-08",
-      status: "confirmed",
-      qrCode: "QR987654321",
-      image: "/placeholder.svg?height=200&width=300",
-    },
-    {
-      id: 3,
-      eventTitle: "Tennis Championship Finals",
-      eventDate: "2024-07-10",
-      eventTime: "13:00",
-      venue: "All England Club, Wimbledon",
-      ticketType: "Premium",
-      seatInfo: "Section B, Row 8, Seat 5-6",
-      quantity: 2,
-      totalPrice: "$200.00",
-      purchaseDate: "2024-01-05",
-      status: "pending",
-      qrCode: "QR456789123",
-      image: "/placeholder.svg?height=200&width=300",
-    },
-  ];
+export default async function SellerTicketsPage() {
+  // Fetch data from backend
+  const vendorId = "1"; // Default vendor ID for now
+  const ticketsResult = await getVendorSoldTickets(vendorId);
+  const statsResult = await getVendorTicketStatsByStatus(vendorId);
+
+  const tickets = ticketsResult.success ? ticketsResult.data : [];
+  const stats = statsResult.success ? statsResult.data : {};
+
+  // Calculate totals
+  const totalTickets = stats?.total_tickets || 0;
+  const confirmedTickets = stats?.confirmed_tickets || 0;
+  const pendingTickets = stats?.pending_tickets || 0;
+  const totalRevenue = stats?.total_revenue || 0;
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -74,32 +44,55 @@ export default function UserTicketsPage() {
     }
   };
 
+  const formatDate = (dateString) => {
+    if (!dateString) return "Unknown Date";
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  };
+
+  const formatTime = (timeString) => {
+    if (!timeString) return "Unknown Time";
+    return timeString.substring(0, 5); // Extract HH:MM from HH:MM:SS
+  };
+
   return (
     <div className="p-6 space-y-6">
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-gray-900">8</div>
+            <div className="text-2xl font-bold text-gray-900">
+              {totalTickets}
+            </div>
             <p className="text-sm text-gray-600">Total Tickets</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-green-600">6</div>
+            <div className="text-2xl font-bold text-green-600">
+              {confirmedTickets}
+            </div>
             <p className="text-sm text-gray-600">Confirmed</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-yellow-600">2</div>
+            <div className="text-2xl font-bold text-yellow-600">
+              {pendingTickets}
+            </div>
             <p className="text-sm text-gray-600">Pending</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-[#00453e]">$680</div>
-            <p className="text-sm text-gray-600">Total Spent</p>
+            <div className="text-2xl font-bold text-[#00453e]">
+              ৳{(parseFloat(totalRevenue) || 0).toFixed(2)}
+            </div>
+            <p className="text-sm text-gray-600">Total Revenue</p>
           </CardContent>
         </Card>
       </div>
@@ -113,8 +106,8 @@ export default function UserTicketsPage() {
               <div className="lg:col-span-1">
                 <div className="aspect-video lg:aspect-square bg-gray-200">
                   <img
-                    src={ticket.image || "/placeholder.svg"}
-                    alt={ticket.eventTitle}
+                    src={ticket.image_url || "/placeholder.svg"}
+                    alt={ticket.event_title}
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -125,18 +118,18 @@ export default function UserTicketsPage() {
                 <div className="flex justify-between items-start mb-4">
                   <div>
                     <h3 className="text-xl font-bold text-gray-900 mb-1">
-                      {ticket.eventTitle}
+                      {ticket.event_title || "Unknown Event"}
                     </h3>
-                    <Badge className={getStatusColor(ticket.status)}>
-                      {ticket.status}
+                    <Badge className={getStatusColor(ticket.order_status)}>
+                      {ticket.order_status || "unknown"}
                     </Badge>
                   </div>
                   <div className="text-right">
                     <div className="text-lg font-bold text-[#00453e]">
-                      {ticket.totalPrice}
+                      ৳{(parseFloat(ticket.total_amount) || 0).toFixed(2)}
                     </div>
                     <div className="text-sm text-gray-500">
-                      {ticket.quantity} tickets
+                      {ticket.quantity || 1} tickets
                     </div>
                   </div>
                 </div>
@@ -145,31 +138,37 @@ export default function UserTicketsPage() {
                   <div className="flex items-center gap-2 text-gray-600">
                     <Calendar className="h-4 w-4" />
                     <span>
-                      {ticket.eventDate} at {ticket.eventTime}
+                      {formatDate(ticket.event_date)} at{" "}
+                      {formatTime(ticket.start_time)}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-gray-600">
                     <MapPin className="h-4 w-4" />
-                    <span>{ticket.venue}</span>
+                    <span>{ticket.venue || "Location not specified"}</span>
                   </div>
                   <div className="flex items-center gap-2 text-gray-600">
                     <Ticket className="h-4 w-4" />
-                    <span>{ticket.ticketType}</span>
+                    <span>{ticket.ticket_type || "Standard"}</span>
                   </div>
                   <div className="flex items-center gap-2 text-gray-600">
                     <Clock className="h-4 w-4" />
-                    <span>Purchased {ticket.purchaseDate}</span>
+                    <span>Purchased {formatDate(ticket.purchase_date)}</span>
                   </div>
                 </div>
 
                 <div className="mb-4">
                   <p className="text-sm text-gray-600">
-                    <strong>Seat Information:</strong> {ticket.seatInfo}
+                    <strong>Buyer:</strong> {ticket.buyer_name || "Unknown"} (
+                    {ticket.buyer_email || "No email"})
+                  </p>
+                  <p className="text-sm text-gray-600">
+                    <strong>Ticket Number:</strong>{" "}
+                    {ticket.ticket_number || "N/A"}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  <Link href={`/user/tickets/${ticket.id}`}>
+                  <Link href={`/seller/tickets/${ticket.id}`}>
                     <Button className="bg-[#00453e] hover:bg-[#003530]">
                       View Ticket
                     </Button>
@@ -182,7 +181,7 @@ export default function UserTicketsPage() {
                     <Share2 className="h-4 w-4 mr-2" />
                     Share
                   </Button>
-                  {ticket.status === "confirmed" && (
+                  {ticket.order_status === "confirmed" && (
                     <Button variant="outline" className="bg-transparent">
                       Transfer
                     </Button>
@@ -197,7 +196,9 @@ export default function UserTicketsPage() {
                     <QrCode className="h-12 w-12 text-gray-400" />
                   </div>
                   <p className="text-sm text-gray-600 mb-2">QR Code</p>
-                  <p className="text-xs text-gray-500">{ticket.qrCode}</p>
+                  <p className="text-xs text-gray-500">
+                    {ticket.ticket_number || "N/A"}
+                  </p>
                   <Button
                     size="sm"
                     variant="outline"
@@ -218,14 +219,14 @@ export default function UserTicketsPage() {
           <CardContent>
             <Ticket className="h-12 w-12 text-gray-400 mx-auto mb-4" />
             <h3 className="text-lg font-medium text-gray-900 mb-2">
-              No tickets yet
+              No tickets sold yet
             </h3>
             <p className="text-gray-600 mb-4">
-              Start exploring events and book your first ticket!
+              Start creating events and selling tickets to see them here!
             </p>
-            <Link href="/events">
+            <Link href="/seller/events">
               <Button className="bg-[#00453e] hover:bg-[#003530]">
-                Browse Events
+                Create Event
               </Button>
             </Link>
           </CardContent>

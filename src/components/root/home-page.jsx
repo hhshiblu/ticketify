@@ -20,8 +20,10 @@ import {
 import { dummyEvents } from "@/lib/dummy-data";
 import { TestimonialSlider } from "@/components/tickets/testimonial-slider";
 import { PartnershipSlider } from "@/components/tickets/partnership-slider";
+import { getPublicEvents } from "../../../action/adminActions";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const events = await getPublicEvents();
   return (
     <div className="">
       {/* Hero Section */}
@@ -105,7 +107,7 @@ export default function HomePage() {
             Featured Events
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {dummyEvents.slice(0, 4).map(
+            {events.data.slice(0, 10).map(
               (
                 event // Show a few featured events
               ) => (
@@ -114,15 +116,15 @@ export default function HomePage() {
                   className="flex flex-col overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300"
                 >
                   <Image
-                    src={"/placeholder.avif"}
-                    alt={event.name}
+                    src={`${process.env.NEXT_PUBLIC_API_URL}${event.image_url}`}
+                    alt={event.title}
                     width={300}
                     height={200}
                     className="w-full h-48 object-cover"
                   />
                   <CardHeader className="flex-grow">
                     <CardTitle className="text-xl font-semibold">
-                      {event.name}
+                      {event.title}
                     </CardTitle>
                     <CardDescription className="text-sm text-muted-foreground">
                       {event.date} | {event.location}
@@ -135,9 +137,7 @@ export default function HomePage() {
                   </CardContent>
                   <CardFooter className="pt-4 ">
                     <Button asChild className="w-full bg-[#00453e]">
-                      <Link href={`/tickets/events/${event.slug}`}>
-                        View Details
-                      </Link>
+                      <Link href={`/event/${event.id}`}>View Details</Link>
                     </Button>
                   </CardFooter>
                 </Card>
@@ -146,7 +146,7 @@ export default function HomePage() {
           </div>
           <div className="text-center mt-12">
             <Button asChild className="bg-[#00453e]">
-              <Link href="/events">View All Events</Link>
+              <Link href="/tickets/events">View All Events</Link>
             </Button>
           </div>
         </div>

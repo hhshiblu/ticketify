@@ -17,85 +17,105 @@ import {
   Plus,
   Users,
 } from "lucide-react";
+import {
+  getEventEarnings,
+  getEventStats,
+  getVendorEvents,
+} from "../../../../action/eventActions";
 
-export default function SellerDashboard() {
-  const stats = [
+export default async function SellerDashboard() {
+  const vendorId = "1"; // Default vendor ID for now
+
+  // Fetch data from backend
+  const [statsResult, earningsResult, eventsResult] = await Promise.all([
+    getEventStats(vendorId),
+    getEventEarnings(vendorId),
+    getVendorEvents(vendorId),
+  ]);
+
+  const stats = statsResult.success
+    ? statsResult.data
+    : {
+        total_events: 0,
+        active_events: 0,
+        pending_events: 0,
+        draft_events: 0,
+        completed_events: 0,
+      };
+
+  const earnings = earningsResult.success ? earningsResult.data : [];
+  const events = eventsResult.success ? eventsResult.data : [];
+
+  // Calculate total revenue
+  const totalRevenue = earnings.reduce(
+    (sum, earning) => sum + (parseFloat(earning?.total_revenue) || 0),
+    0
+  );
+  const totalTicketsSold = earnings.reduce(
+    (sum, earning) => sum + (earning?.tickets_sold || 0),
+    0
+  );
+
+  const dashboardStats = [
     {
       title: "Total Revenue",
-      value: "$12,450.89",
+      value: `৳${totalRevenue.toFixed(2)}`,
       change: "+18.2%",
       trend: "up",
       icon: DollarSign,
     },
     {
       title: "Active Events",
-      value: "8",
+      value: stats.active_events?.toString() || "0",
       change: "+2",
       trend: "up",
       icon: Calendar,
     },
     {
       title: "Tickets Sold",
-      value: "2,847",
+      value: totalTicketsSold.toString(),
       change: "+12.5%",
       trend: "up",
       icon: Ticket,
     },
     {
-      title: "Total Attendees",
-      value: "2,234",
+      title: "Total Events",
+      value: stats.total_events?.toString() || "0",
       change: "+8.1%",
       trend: "up",
       icon: Users,
     },
   ];
 
-  const recentEvents = [
-    {
-      id: 1,
-      name: "Premier League Final",
-      date: "2024-05-15",
-      ticketsSold: 1250,
-      totalTickets: 1500,
-      revenue: "$62,500",
-      status: "active",
-    },
-    {
-      id: 2,
-      name: "Cricket World Cup",
-      date: "2024-06-20",
-      ticketsSold: 890,
-      totalTickets: 1200,
-      revenue: "$66,750",
-      status: "active",
-    },
-    {
-      id: 3,
-      name: "Tennis Championship",
-      date: "2024-07-10",
-      ticketsSold: 650,
-      totalTickets: 800,
-      revenue: "$65,000",
-      status: "pending",
-    },
-  ];
+  // Format events for display
+  const recentEvents = events.slice(0, 3).map((event) => ({
+    id: event.id,
+    name: event?.title || "Unknown Event",
+    date: event?.event_date
+      ? new Date(event.event_date).toLocaleDateString()
+      : "Unknown Date",
+    ticketsSold: event?.ticket_count || 0,
+    totalTickets: event?.capacity || 0,
+    revenue: `৳${event?.price || 0}`,
+    status: event?.status || "draft",
+  }));
 
-  const upcomingEvents = [
-    {
-      id: 1,
-      name: "Basketball Finals",
-      date: "2024-08-05",
-      daysLeft: 25,
-      ticketsAvailable: 2000,
-    },
-    {
-      id: 2,
-      name: "Rugby Tournament",
-      date: "2024-08-20",
-      daysLeft: 40,
-      ticketsAvailable: 1500,
-    },
-  ];
+  // Get upcoming events (events with future dates)
+  const upcomingEvents = events
+    .filter((event) => new Date(event.event_date) > new Date())
+    .slice(0, 2)
+    .map((event) => {
+      const daysLeft = Math.ceil(
+        (new Date(event.event_date) - new Date()) / (1000 * 60 * 60 * 24)
+      );
+      return {
+        id: event.id,
+        name: event.title,
+        date: new Date(event.event_date).toLocaleDateString(),
+        daysLeft,
+        ticketsAvailable: event.capacity || 0,
+      };
+    });
 
   return (
     <div className="space-y-8">
@@ -115,7 +135,7 @@ export default function SellerDashboard() {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((stat) => (
+        {dashboardStats.map((stat) => (
           <Card key={stat.title}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-gray-600">

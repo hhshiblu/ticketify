@@ -21,16 +21,8 @@ export function TicketHeader() {
     <header className="sticky top-0 z-50 w-full border-b bg-[#00453e] text-white shadow-sm">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
         {/* Logo */}
-        <div className="flex-shrink-0">
-          <Link href="/">
-            <Image
-              src="/title-logo.svg"
-              alt="marjii logo"
-              className="h-8 w-auto md:h-10"
-              width={100}
-              height={40}
-            />
-          </Link>
+        <div className="flex-shrink-0 text-lg font-bold">
+          <Link href="/">E-Ticketing</Link>
         </div>
 
         {/* Desktop Navigation & Search */}
@@ -54,36 +46,17 @@ export function TicketHeader() {
               About
             </Link>
           </div>
-          <div className="relative ml-4 flex items-center">
-            <Input
-              type="search"
-              placeholder="Search events..."
-              className="w-48 lg:w-64 rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white placeholder:text-gray-400 focus:border-primary focus:ring-primary"
-            />
-            <Button
-              type="submit"
-              size="icon"
-              variant="ghost"
-              className="absolute right-1 text-gray-400 hover:text-white"
-            >
-              <Search className="h-4 w-4" />
-              <span className="sr-only">Search</span>
-            </Button>
-          </div>
         </nav>
 
         {/* Desktop User Actions */}
         <div className="hidden flex-shrink-0 items-center gap-2 lg:gap-4 md:flex">
           <Button variant="ghost" size="icon" asChild>
-            <Link href="/dashboard">
+            <Link href="/user">
               <User className="h-5 w-5" />
               <span className="sr-only">Profile</span>
             </Link>
           </Button>
-          <Button variant="ghost" size="icon">
-            <ShoppingCart className="h-5 w-5" />
-            <span className="sr-only">Cart</span>
-          </Button>
+
           {userLoggedIn ? (
             <Button onClick={handleLogout} variant="ghost" size="icon">
               <LogOut className="h-5 w-5" />
@@ -146,13 +119,7 @@ export function TicketHeader() {
                     Profile
                   </Link>
                 </Button>
-                <Button variant="ghost" className="justify-start">
-                  <ShoppingCart className="mr-2 h-5 w-5" />
-                  Cart
-                  <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs text-white">
-                    1
-                  </span>
-                </Button>
+
                 {userLoggedIn ? (
                   <Button
                     onClick={handleLogout}

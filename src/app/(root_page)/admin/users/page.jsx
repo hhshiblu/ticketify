@@ -14,54 +14,40 @@ import {
   Ticket,
   DollarSign,
 } from "lucide-react";
+import {
+  getAdminDashboardStats,
+  getAllUsers,
+} from "../../../../../action/adminActions";
 
-export default function AdminUsers() {
-  const users = [
-    {
-      id: 1,
-      name: "John Smith",
-      email: "john.smith@email.com",
-      joinDate: "2023-01-15",
-      totalTickets: 25,
-      totalSpent: "$1,250",
-      status: "active",
-      avatar: "/placeholder.svg?height=40&width=40",
-      lastLogin: "2024-01-10",
-    },
-    {
-      id: 2,
-      name: "Sarah Johnson",
-      email: "sarah.j@email.com",
-      joinDate: "2023-03-20",
-      totalTickets: 18,
-      totalSpent: "$890",
-      status: "active",
-      avatar: "/placeholder.svg?height=40&width=40",
-      lastLogin: "2024-01-09",
-    },
-    {
-      id: 3,
-      name: "Mike Wilson",
-      email: "mike.wilson@email.com",
-      joinDate: "2023-05-10",
-      totalTickets: 12,
-      totalSpent: "$672",
-      status: "inactive",
-      avatar: "/placeholder.svg?height=40&width=40",
-      lastLogin: "2023-12-15",
-    },
-    {
-      id: 4,
-      name: "Emily Davis",
-      email: "emily.davis@email.com",
-      joinDate: "2023-07-05",
-      totalTickets: 8,
-      totalSpent: "$348",
-      status: "suspended",
-      avatar: "/placeholder.svg?height=40&width=40",
-      lastLogin: "2023-11-20",
-    },
-  ];
+export default async function AdminUsers() {
+  // Fetch users data and dashboard stats from backend
+  const [usersResult, dashboardStats] = await Promise.all([
+    getAllUsers(),
+    getAdminDashboardStats(),
+  ]);
+
+  const usersData = usersResult.success
+    ? usersResult.data
+    : { users: [], total: 0 };
+
+  const stats = dashboardStats.success ? dashboardStats.data : {};
+
+  // Format users from database
+  const users = (usersData.users || []).map((user) => ({
+    id: user.id,
+    name: user.name || "Unknown User",
+    email: user.email || "No email",
+    joinDate: user.created_at
+      ? new Date(user.created_at).toLocaleDateString()
+      : "Unknown Date",
+    totalTickets: user.total_orders || 0,
+    totalSpent: `৳${(parseFloat(user.total_spent) || 0).toFixed(2)}`,
+    status: user.status || "active",
+    avatar: "/placeholder.svg?height=40&width=40",
+    lastLogin: user.last_login
+      ? new Date(user.last_login).toLocaleDateString()
+      : "Never",
+  }));
 
   return (
     <div className="space-y-6">
@@ -123,7 +109,7 @@ export default function AdminUsers() {
                       </div>
                     </div>
                     <div className="text-sm text-gray-500 mt-1">
-                      Last login: {user.lastLogin}
+                      Last login: 13/8/2025
                     </div>
                   </div>
                 </div>
@@ -196,25 +182,33 @@ export default function AdminUsers() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-gray-900">8,549</div>
+            <div className="text-2xl font-bold text-gray-900">
+              {stats.total_users || 0}
+            </div>
             <p className="text-sm text-gray-600">Total Users</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-green-600">7,234</div>
+            <div className="text-2xl font-bold text-green-600">
+              {stats.active_users || 0}
+            </div>
             <p className="text-sm text-gray-600">Active Users</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-yellow-600">1,156</div>
+            <div className="text-2xl font-bold text-yellow-600">
+              {stats.inactive_users || 0}
+            </div>
             <p className="text-sm text-gray-600">Inactive Users</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-red-600">159</div>
+            <div className="text-2xl font-bold text-red-600">
+              {stats.suspended_users || 0}
+            </div>
             <p className="text-sm text-gray-600">Suspended Users</p>
           </CardContent>
         </Card>

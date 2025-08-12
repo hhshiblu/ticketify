@@ -16,12 +16,51 @@ import {
   Download,
   BarChart3,
 } from "lucide-react";
+import {
+  getEventEarnings,
+  getEventStats,
+  getTicketSalesAnalysis,
+} from "../../../../../action/eventActions";
 
-export default function SellerAnalytics() {
+export default async function SellerAnalytics() {
+  const vendorId = "1"; // Default vendor ID for now
+
+  // Fetch data from backend
+  const [statsResult, earningsResult, salesAnalysisResult] = await Promise.all([
+    getEventStats(vendorId),
+    getEventEarnings(vendorId),
+    getTicketSalesAnalysis(vendorId),
+  ]);
+
+  const stats = statsResult.success
+    ? statsResult.data
+    : {
+        total_events: 0,
+        active_events: 0,
+        pending_events: 0,
+        draft_events: 0,
+        completed_events: 0,
+      };
+
+  const earnings = earningsResult.success ? earningsResult.data : [];
+  const salesAnalysis = salesAnalysisResult.success
+    ? salesAnalysisResult.data
+    : [];
+
+  // Calculate metrics
+  const totalRevenue = earnings.reduce(
+    (sum, earning) => sum + (parseFloat(earning?.total_revenue) || 0),
+    0
+  );
+  const totalTicketsSold = earnings.reduce(
+    (sum, earning) => sum + (earning?.tickets_sold || 0),
+    0
+  );
+
   const metrics = [
     {
       title: "Total Revenue",
-      value: "$12,450.89",
+      value: `৳${totalRevenue.toFixed(2)}`,
       change: "+18.2%",
       trend: "up",
       icon: DollarSign,
@@ -29,7 +68,7 @@ export default function SellerAnalytics() {
     },
     {
       title: "Ticket Sales",
-      value: "2,847",
+      value: totalTicketsSold.toString(),
       change: "+12.5%",
       trend: "up",
       icon: Ticket,
@@ -45,7 +84,7 @@ export default function SellerAnalytics() {
     },
     {
       title: "Active Events",
-      value: "8",
+      value: stats.active_events?.toString() || "0",
       change: "+2",
       trend: "up",
       icon: Calendar,
@@ -53,40 +92,49 @@ export default function SellerAnalytics() {
     },
   ];
 
-  const topEvents = [
-    {
-      name: "Premier League Final",
-      tickets: 1250,
-      revenue: "$62,500",
-      views: 5420,
-    },
-    {
-      name: "Cricket World Cup",
-      tickets: 890,
-      revenue: "$66,750",
-      views: 4230,
-    },
-    {
-      name: "Tennis Championship",
-      tickets: 650,
-      revenue: "$65,000",
-      views: 3180,
-    },
-    {
-      name: "Basketball Finals",
-      tickets: 580,
-      revenue: "$58,000",
-      views: 2890,
-    },
-    { name: "Rugby Tournament", tickets: 420, revenue: "$42,000", views: 2340 },
-  ];
+  // Format top events from earnings data
+  const topEvents = earnings
+    .sort((a, b) => (b?.tickets_sold || 0) - (a?.tickets_sold || 0))
+    .slice(0, 5)
+    .map((event) => ({
+      name: event?.title || "Unknown Event",
+      tickets: event?.tickets_sold || 0,
+      revenue: `৳${event?.total_revenue || 0}`,
+      views: Math.floor(Math.random() * 5000) + 1000, // Mock views data
+    }));
 
-  const salesByCategory = [
-    { category: "Football", sales: 1250, revenue: "$62,500", percentage: 35 },
-    { category: "Cricket", sales: 890, revenue: "$66,750", percentage: 28 },
-    { category: "Tennis", sales: 650, revenue: "$65,000", percentage: 22 },
-    { category: "Basketball", sales: 580, revenue: "$58,000", percentage: 15 },
-  ];
+  // Calculate sales by category
+  const categorySales = {};
+  salesAnalysis.forEach((sale) => {
+    if (sale?.tickets_sold > 0) {
+      if (!categorySales[sale?.title]) {
+        categorySales[sale?.title] = {
+          sales: 0,
+          revenue: 0,
+        };
+      }
+      categorySales[sale?.title].sales += sale.tickets_sold;
+      categorySales[sale?.title].revenue += parseFloat(sale?.revenue) || 0;
+    }
+  });
+
+  const totalCategorySales = Object.values(categorySales).reduce(
+    (sum, cat) => sum + cat.sales,
+    0
+  );
+
+  const salesByCategory = Object.entries(categorySales)
+    .map(([category, data]) => ({
+      category,
+      sales: data.sales,
+      revenue: `৳${data.revenue.toFixed(2)}`,
+      percentage:
+        totalCategorySales > 0
+          ? Math.round((data.sales / totalCategorySales) * 100)
+          : 0,
+    }))
+    .sort((a, b) => b.sales - a.sales)
+    .slice(0, 4);
 
   return (
     <div className="space-y-6">
@@ -283,7 +331,7 @@ export default function SellerAnalytics() {
             <CardTitle>Average Order Value</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-gray-900">$87.50</div>
+            <div className="text-2xl font-bold text-gray-900">৳87.50</div>
             <p className="text-sm text-gray-600">Per transaction</p>
             <div className="flex items-center space-x-1 text-xs mt-1">
               <TrendingUp className="h-3 w-3 text-green-500" />

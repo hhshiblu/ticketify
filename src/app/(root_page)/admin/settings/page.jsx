@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -13,15 +13,72 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { Save, Shield, Bell, Globe, Database } from "lucide-react";
+import { Save, Shield, Bell, Globe, Database, RefreshCw } from "lucide-react";
+import {
+  getSystemSettings,
+  updateSystemSettings,
+  getSystemStatistics,
+} from "../../../../../action/adminActions";
 
 export default function AdminSettings() {
   const [isLoading, setIsLoading] = useState(false);
+  const [settings, setSettings] = useState({
+    platform_name: "E-Ticketing Platform",
+    platform_description: "Multi-vendor e-ticketing platform for sports events",
+    support_email: "support@etickets.com",
+    default_currency: "BDT",
+    commission_rate: 5.0,
+    max_tickets_per_order: 10,
+    auto_approve_events: false,
+    require_vendor_verification: true,
+    maintenance_mode: false,
+  });
+  const [statistics, setStatistics] = useState({
+    system_status: "Online",
+    uptime: "99.9%",
+    active_users: 0,
+    response_time: "45ms",
+  });
+
+  useEffect(() => {
+    loadSettings();
+    loadStatistics();
+  }, []);
+
+  const loadSettings = async () => {
+    try {
+      const result = await getSystemSettings();
+      if (result.success) {
+        setSettings(result.data);
+      }
+    } catch (error) {
+      console.error("Error loading settings:", error);
+    }
+  };
+
+  const loadStatistics = async () => {
+    try {
+      const result = await getSystemStatistics();
+      if (result.success) {
+        setStatistics(result.data);
+      }
+    } catch (error) {
+      console.error("Error loading statistics:", error);
+    }
+  };
 
   const handleSave = async () => {
     setIsLoading(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    try {
+      const result = await updateSystemSettings(settings);
+      if (result.success) {
+        alert("Settings saved successfully!");
+      } else {
+        alert("Failed to save settings: " + result.message);
+      }
+    } catch (error) {
+      alert("Error saving settings: " + error.message);
+    }
     setIsLoading(false);
   };
 
@@ -58,14 +115,26 @@ export default function AdminSettings() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="platform-name">Platform Name</Label>
-              <Input id="platform-name" defaultValue="E-Ticketing Platform" />
+              <Input
+                id="platform-name"
+                value={settings.platform_name}
+                onChange={(e) =>
+                  setSettings({ ...settings, platform_name: e.target.value })
+                }
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="platform-description">Platform Description</Label>
               <Textarea
                 id="platform-description"
                 rows={3}
-                defaultValue="Multi-vendor e-ticketing platform for sports events"
+                value={settings.platform_description}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    platform_description: e.target.value,
+                  })
+                }
               />
             </div>
             <div className="space-y-2">
@@ -73,12 +142,21 @@ export default function AdminSettings() {
               <Input
                 id="support-email"
                 type="email"
-                defaultValue="support@etickets.com"
+                value={settings.support_email}
+                onChange={(e) =>
+                  setSettings({ ...settings, support_email: e.target.value })
+                }
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="currency">Default Currency</Label>
-              <Input id="currency" defaultValue="BDT" />
+              <Input
+                id="currency"
+                value={settings.default_currency}
+                onChange={(e) =>
+                  setSettings({ ...settings, default_currency: e.target.value })
+                }
+              />
             </div>
           </CardContent>
         </Card>
@@ -187,24 +265,76 @@ export default function AdminSettings() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="commission-rate">Platform Commission (%)</Label>
-              <Input id="commission-rate" type="number" defaultValue="5" />
+              <Input
+                id="commission-rate"
+                type="number"
+                value={settings.commission_rate}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    commission_rate: parseFloat(e.target.value),
+                  })
+                }
+              />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="min-payout">Minimum Payout Amount</Label>
-              <Input id="min-payout" type="number" defaultValue="1000" />
+              <Label htmlFor="max-tickets">Maximum Tickets per Order</Label>
+              <Input
+                id="max-tickets"
+                type="number"
+                value={settings.max_tickets_per_order}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    max_tickets_per_order: parseInt(e.target.value),
+                  })
+                }
+              />
             </div>
             <div className="flex items-center justify-between">
               <div>
-                <Label>Auto Payout</Label>
+                <Label>Auto Approve Events</Label>
                 <p className="text-sm text-gray-500">
-                  Automatic seller payouts
+                  Automatically approve new events
                 </p>
               </div>
-              <Switch defaultChecked />
+              <Switch
+                checked={settings.auto_approve_events}
+                onCheckedChange={(checked) =>
+                  setSettings({ ...settings, auto_approve_events: checked })
+                }
+              />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="payout-schedule">Payout Schedule</Label>
-              <Input id="payout-schedule" defaultValue="Weekly" />
+            <div className="flex items-center justify-between">
+              <div>
+                <Label>Require Vendor Verification</Label>
+                <p className="text-sm text-gray-500">
+                  Require verification for new vendors
+                </p>
+              </div>
+              <Switch
+                checked={settings.require_vendor_verification}
+                onCheckedChange={(checked) =>
+                  setSettings({
+                    ...settings,
+                    require_vendor_verification: checked,
+                  })
+                }
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <div>
+                <Label>Maintenance Mode</Label>
+                <p className="text-sm text-gray-500">
+                  Put system in maintenance mode
+                </p>
+              </div>
+              <Switch
+                checked={settings.maintenance_mode}
+                onCheckedChange={(checked) =>
+                  setSettings({ ...settings, maintenance_mode: checked })
+                }
+              />
             </div>
           </CardContent>
         </Card>
@@ -213,28 +343,103 @@ export default function AdminSettings() {
       {/* System Status */}
       <Card>
         <CardHeader>
-          <CardTitle>System Status</CardTitle>
-          <CardDescription>
-            Current system health and statistics
-          </CardDescription>
+          <div className="flex justify-between items-center">
+            <div>
+              <CardTitle>System Status</CardTitle>
+              <CardDescription>
+                Current system health and statistics
+              </CardDescription>
+            </div>
+            <Button
+              onClick={loadStatistics}
+              variant="outline"
+              size="sm"
+              className="flex items-center gap-2"
+            >
+              <RefreshCw className="h-4 w-4" />
+              Refresh
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="text-center p-4 border rounded-lg">
-              <div className="text-2xl font-bold text-green-600">Online</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="text-center p-4 border rounded-lg bg-green-50">
+              <div className="text-2xl font-bold text-green-600">
+                {statistics.system_status}
+              </div>
               <div className="text-sm text-gray-500">System Status</div>
             </div>
-            <div className="text-center p-4 border rounded-lg">
-              <div className="text-2xl font-bold text-gray-900">99.9%</div>
+            <div className="text-center p-4 border rounded-lg bg-blue-50">
+              <div className="text-2xl font-bold text-blue-600">
+                {statistics.uptime}
+              </div>
               <div className="text-sm text-gray-500">Uptime</div>
             </div>
-            <div className="text-center p-4 border rounded-lg">
-              <div className="text-2xl font-bold text-gray-900">1,247</div>
+            <div className="text-center p-4 border rounded-lg bg-purple-50">
+              <div className="text-2xl font-bold text-purple-600">
+                {statistics.active_users?.toLocaleString() || 0}
+              </div>
               <div className="text-sm text-gray-500">Active Users</div>
             </div>
-            <div className="text-center p-4 border rounded-lg">
-              <div className="text-2xl font-bold text-gray-900">45ms</div>
+            <div className="text-center p-4 border rounded-lg bg-orange-50">
+              <div className="text-2xl font-bold text-orange-600">
+                {statistics.response_time}
+              </div>
               <div className="text-sm text-gray-500">Response Time</div>
+            </div>
+          </div>
+
+          <div className="mt-6">
+            <h3 className="text-lg font-semibold mb-4">Platform Statistics</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="text-center p-4 border rounded-lg">
+                <div className="text-xl font-bold text-gray-900">
+                  {statistics.total_users?.toLocaleString() || 0}
+                </div>
+                <div className="text-sm text-gray-500">Total Users</div>
+              </div>
+              <div className="text-center p-4 border rounded-lg">
+                <div className="text-xl font-bold text-gray-900">
+                  {statistics.total_events?.toLocaleString() || 0}
+                </div>
+                <div className="text-sm text-gray-500">Total Events</div>
+              </div>
+              <div className="text-center p-4 border rounded-lg">
+                <div className="text-xl font-bold text-gray-900">
+                  {statistics.active_events?.toLocaleString() || 0}
+                </div>
+                <div className="text-sm text-gray-500">Active Events</div>
+              </div>
+              <div className="text-center p-4 border rounded-lg">
+                <div className="text-xl font-bold text-gray-900">
+                  {statistics.total_vendors?.toLocaleString() || 0}
+                </div>
+                <div className="text-sm text-gray-500">Total Vendors</div>
+              </div>
+              <div className="text-center p-4 border rounded-lg">
+                <div className="text-xl font-bold text-gray-900">
+                  {statistics.active_vendors?.toLocaleString() || 0}
+                </div>
+                <div className="text-sm text-gray-500">Active Vendors</div>
+              </div>
+              <div className="text-center p-4 border rounded-lg">
+                <div className="text-xl font-bold text-gray-900">
+                  {statistics.total_orders?.toLocaleString() || 0}
+                </div>
+                <div className="text-sm text-gray-500">Total Orders</div>
+              </div>
+              <div className="text-center p-4 border rounded-lg">
+                <div className="text-xl font-bold text-gray-900">
+                  {statistics.total_tickets_sold?.toLocaleString() || 0}
+                </div>
+                <div className="text-sm text-gray-500">Tickets Sold</div>
+              </div>
+              <div className="text-center p-4 border rounded-lg">
+                <div className="text-xl font-bold text-green-600">
+                  ৳{statistics.total_revenue?.toLocaleString() || 0}
+                </div>
+                <div className="text-sm text-gray-500">Total Revenue</div>
+              </div>
             </div>
           </div>
         </CardContent>

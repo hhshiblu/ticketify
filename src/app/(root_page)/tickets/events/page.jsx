@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useState, useEffect } from "react";
 
 import {
   Card,
@@ -13,7 +14,6 @@ import {
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import Image from "next/image";
-import { dummyEvents } from "@/lib/dummy-data";
 
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Filter } from "lucide-react";
@@ -26,8 +26,11 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { EventFilterSidebar } from "@/components/tickets/event-filter-sidebar";
+import { getPublicEvents } from "../../../../../action/adminActions";
 
 export default function EventsPage() {
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [filters, setFilters] = React.useState({
     categories: [],
     dateRange: "all",
@@ -36,13 +39,37 @@ export default function EventsPage() {
   const [currentPage, setCurrentPage] = React.useState(1);
   const eventsPerPage = 8; // Number of events to display per page
 
+  useEffect(() => {
+    loadEvents();
+  }, []);
+
+  const loadEvents = async () => {
+    try {
+      setLoading(true);
+      const result = await getPublicEvents();
+      console.log("Events API response:", result); // Debug log
+      if (result.success) {
+        setEvents(result.data || []);
+        console.log("Events loaded:", result.data); // Debug log
+      } else {
+        console.error("Failed to load events:", result.message);
+        setEvents([]);
+      }
+    } catch (error) {
+      console.error("Error loading events:", error);
+      setEvents([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleFilterChange = React.useCallback((newFilters) => {
     setFilters(newFilters);
     setCurrentPage(1); // Reset to first page on filter change
   }, []);
 
   const filterEvents = () => {
-    let filtered = dummyEvents;
+    let filtered = events;
 
     // Filter by category
     if (filters.categories.length > 0) {
@@ -54,7 +81,7 @@ export default function EventsPage() {
     // Filter by date range
     const now = new Date();
     filtered = filtered.filter((event) => {
-      const eventDate = new Date(event.date);
+      const eventDate = new Date(event.event_date);
       switch (filters.dateRange) {
         case "upcoming":
           return eventDate > now;
@@ -90,6 +117,26 @@ export default function EventsPage() {
   const totalPages = Math.ceil(filteredEvents.length / eventsPerPage);
 
   const paginate = (pageNumber) => setCurrentPage(pageNumber);
+
+  // Function to create URL-friendly title (keeping for reference but not using)
+  const createUrlTitle = (title) => {
+    return title
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, "") // Remove special characters
+      .replace(/\s+/g, "-") // Replace spaces with hyphens
+      .replace(/-+/g, "-") // Replace multiple hyphens with single
+      .trim();
+  };
+
+  if (loading) {
+    return (
+      <div className="container mx-auto py-8 px-4">
+        <div className="flex items-center justify-center h-64">
+          <div className="text-lg">Loading events...</div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="">
@@ -154,30 +201,31 @@ export default function EventsPage() {
                   className="flex flex-col overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300"
                 >
                   <Image
-                    src={"/placeholder.avif"}
-                    alt={event.name}
+                    src={`${process.env.NEXT_PUBLIC_API_URL}${event.image_url}`}
+                    alt={event.title}
                     width={300}
                     height={200}
                     className="w-full h-48 object-cover"
                   />
                   <CardHeader className="flex-grow">
                     <CardTitle className="text-xl font-semibold">
-                      {event.name}
+                      {event.title}
                     </CardTitle>
                     <CardDescription className="text-sm text-muted-foreground">
-                      {event.date} | {event.location}
+                      {event.event_date
+                        ? new Date(event.event_date).toLocaleDateString()
+                        : "Date TBD"}{" "}
+                      | {event.location || "Location TBD"}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
                     <p className="text-sm text-gray-700 line-clamp-3">
-                      {event.description}
+                      {event.description || "No description available"}
                     </p>
                   </CardContent>
                   <CardFooter className="pt-4">
                     <Button asChild className="w-full">
-                      <Link href={`/tickets/events/${event.slug}`}>
-                        View Details
-                      </Link>
+                      <Link href={`/event/${event.id}`}>View Details</Link>
                     </Button>
                   </CardFooter>
                 </Card>

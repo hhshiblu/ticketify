@@ -1,3 +1,6 @@
+"use client";
+
+import { useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -25,103 +28,198 @@ import {
   CreditCard,
   TrendingUp,
   AlertCircle,
+  Loader2,
+  Settings,
+  CheckCircle,
+  XCircle,
+  Clock,
 } from "lucide-react";
+import WithdrawalStatusModal from "@/components/WithdrawalStatusModal";
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export default function AdminPayments() {
-  const paymentStats = [
+  const [withdrawals, setWithdrawals] = useState([]);
+  const [stats, setStats] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
+  const [selectedWithdrawal, setSelectedWithdrawal] = useState(null);
+
+  // Fetch withdrawals and stats from backend
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      // Fetch withdrawals
+      const withdrawalsResponse = await fetch(
+        `${API_BASE_URL}/api/admin/withdrawals`
+      );
+      const withdrawalsResult = await withdrawalsResponse.json();
+
+      // Fetch dashboard stats
+      const statsResponse = await fetch(
+        `${API_BASE_URL}/api/admin/dashboard/stats`
+      );
+      const statsResult = await statsResponse.json();
+
+      if (withdrawalsResult.success) {
+        setWithdrawals(withdrawalsResult.data.withdrawals || []);
+      } else {
+        setError("Failed to fetch withdrawals");
+      }
+
+      if (statsResult.success) {
+        setStats(statsResult.data || {});
+      } else {
+        setError("Failed to fetch dashboard stats");
+      }
+    } catch (error) {
+      console.error("Error fetching data:", error);
+      setError("Network error. Please check your connection.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  // Filter withdrawals based on search and status
+  const filteredWithdrawals = withdrawals.filter((withdrawal) => {
+    const matchesSearch =
+      withdrawal.vendor_name
+        ?.toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+      withdrawal.vendor_email
+        ?.toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+      withdrawal.id?.toString().includes(searchTerm);
+
+    const matchesStatus =
+      statusFilter === "all" || withdrawal.status === statusFilter;
+
+    return matchesSearch && matchesStatus;
+  });
+
+  // Calculate withdrawal statistics
+  const withdrawalStats = [
     {
-      title: "Total Revenue",
-      value: "$2,847,650",
-      change: "+12.5%",
+      title: "Total Withdrawals",
+      value: withdrawals.length.toString(),
+      change: "+5.2%",
       icon: DollarSign,
+      color: "text-blue-600",
     },
     {
-      title: "Transactions Today",
-      value: "1,247",
-      change: "+8.2%",
-      icon: CreditCard,
+      title: "Pending Requests",
+      value: withdrawals
+        .filter((w) => w.status === "pending")
+        .length.toString(),
+      change: "+12.5%",
+      icon: Clock,
+      color: "text-yellow-600",
     },
     {
-      title: "Success Rate",
-      value: "98.7%",
-      change: "+0.3%",
+      title: "Approved",
+      value: withdrawals
+        .filter((w) => w.status === "approved")
+        .length.toString(),
+      change: "+8.1%",
+      icon: CheckCircle,
+      color: "text-green-600",
+    },
+    {
+      title: "Total Amount",
+      value: `৳${withdrawals
+        .reduce((sum, w) => sum + (parseFloat(w.amount) || 0), 0)
+        .toLocaleString()}`,
+      change: "+15.3%",
       icon: TrendingUp,
-    },
-    {
-      title: "Pending Refunds",
-      value: "23",
-      change: "-15%",
-      icon: AlertCircle,
+      color: "text-[#00453e]",
     },
   ];
 
-  const transactions = [
-    {
-      id: "TXN-2024-001234",
-      customer: "John Smith",
-      event: "Premier League Final",
-      amount: "$300.00",
-      method: "Credit Card",
-      status: "completed",
-      date: "2024-01-15 14:30",
-      fees: "$15.00",
-    },
-    {
-      id: "TXN-2024-001235",
-      customer: "Sarah Johnson",
-      event: "Cricket World Cup",
-      amount: "$180.00",
-      method: "PayPal",
-      status: "completed",
-      date: "2024-01-15 13:45",
-      fees: "$9.00",
-    },
-    {
-      id: "TXN-2024-001236",
-      customer: "Mike Wilson",
-      event: "Tennis Championship",
-      amount: "$150.00",
-      method: "Apple Pay",
-      status: "pending",
-      date: "2024-01-15 12:20",
-      fees: "$7.50",
-    },
-    {
-      id: "TXN-2024-001237",
-      customer: "Emily Davis",
-      event: "Football Match",
-      amount: "$75.00",
-      method: "Credit Card",
-      status: "failed",
-      date: "2024-01-15 11:15",
-      fees: "$0.00",
-    },
-    {
-      id: "TXN-2024-001238",
-      customer: "David Brown",
-      event: "Basketball Game",
-      amount: "$120.00",
-      method: "Bank Transfer",
-      status: "refunded",
-      date: "2024-01-15 10:30",
-      fees: "-$6.00",
-    },
-  ];
+  // Format withdrawals from database
+  const formattedWithdrawals = filteredWithdrawals.map((withdrawal) => ({
+    id: withdrawal.id,
+    vendorName: withdrawal.vendor_name || "Unknown Vendor",
+    vendorEmail: withdrawal.vendor_email || "No email",
+    amount: `৳${(parseFloat(withdrawal.amount) || 0).toFixed(2)}`,
+    status: withdrawal.status || "pending",
+    date: withdrawal.created_at
+      ? new Date(withdrawal.created_at).toLocaleDateString()
+      : "Unknown Date",
+    processedDate: withdrawal.processed_at
+      ? new Date(withdrawal.processed_at).toLocaleDateString()
+      : null,
+    bankDetails: withdrawal.bank_details
+      ? JSON.parse(withdrawal.bank_details)
+      : {},
+    withdrawal: withdrawal,
+  }));
 
   const getStatusColor = (status) => {
     switch (status) {
-      case "completed":
+      case "approved":
         return "bg-green-500";
       case "pending":
         return "bg-yellow-500";
-      case "failed":
+      case "rejected":
         return "bg-red-500";
-      case "refunded":
+      case "completed":
         return "bg-blue-500";
       default:
         return "bg-gray-500";
     }
   };
+
+  const getStatusIcon = (status) => {
+    switch (status) {
+      case "approved":
+        return <CheckCircle className="h-4 w-4 text-green-600" />;
+      case "pending":
+        return <Clock className="h-4 w-4 text-yellow-600" />;
+      case "rejected":
+        return <XCircle className="h-4 w-4 text-red-600" />;
+      case "completed":
+        return <CheckCircle className="h-4 w-4 text-blue-600" />;
+      default:
+        return <Clock className="h-4 w-4 text-gray-600" />;
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="flex items-center gap-2">
+          <Loader2 className="h-6 w-6 animate-spin" />
+          <span>Loading withdrawals...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            Error Loading Data
+          </h3>
+          <p className="text-gray-600 mb-4">{error}</p>
+          <Button onClick={fetchData} variant="outline">
+            Try Again
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -129,14 +227,18 @@ export default function AdminPayments() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">
-            Payment Management
+            Withdrawal Management
           </h1>
           <p className="text-gray-600 mt-1">
-            Monitor transactions, refunds, and payment analytics
+            Manage vendor withdrawal requests and payments
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" className="bg-transparent">
+          <Button
+            variant="outline"
+            className="bg-transparent"
+            onClick={fetchData}
+          >
             <RefreshCw className="h-4 w-4 mr-2" />
             Refresh
           </Button>
@@ -147,15 +249,15 @@ export default function AdminPayments() {
         </div>
       </div>
 
-      {/* Payment Stats */}
+      {/* Withdrawal Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {paymentStats.map((stat) => (
+        {withdrawalStats.map((stat) => (
           <Card key={stat.title}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-gray-600">
                 {stat.title}
               </CardTitle>
-              <stat.icon className="h-4 w-4 text-gray-400" />
+              <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-gray-900">
@@ -177,30 +279,23 @@ export default function AdminPayments() {
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              <Input placeholder="Search transactions..." className="pl-10" />
+              <Input
+                placeholder="Search withdrawals..."
+                className="pl-10"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
             </div>
-            <Select>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-full sm:w-48">
-                <SelectValue placeholder="Payment Status" />
+                <SelectValue placeholder="Withdrawal Status" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
                 <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="failed">Failed</SelectItem>
-                <SelectItem value="refunded">Refunded</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select>
-              <SelectTrigger className="w-full sm:w-48">
-                <SelectValue placeholder="Payment Method" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Methods</SelectItem>
-                <SelectItem value="card">Credit Card</SelectItem>
-                <SelectItem value="paypal">PayPal</SelectItem>
-                <SelectItem value="apple-pay">Apple Pay</SelectItem>
-                <SelectItem value="bank">Bank Transfer</SelectItem>
+                <SelectItem value="approved">Approved</SelectItem>
+                <SelectItem value="rejected">Rejected</SelectItem>
+                <SelectItem value="completed">Completed</SelectItem>
               </SelectContent>
             </Select>
             <Button variant="outline" className="bg-transparent">
@@ -211,114 +306,157 @@ export default function AdminPayments() {
         </CardContent>
       </Card>
 
-      {/* Transactions Table */}
+      {/* Withdrawals Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Recent Transactions</CardTitle>
+          <CardTitle>Withdrawal Requests</CardTitle>
           <CardDescription>
-            Latest payment transactions across all events
+            Manage vendor withdrawal requests and update their status
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
             <div className="space-y-4 min-w-[800px]">
-              {transactions.map((transaction) => (
-                <div
-                  key={transaction.id}
-                  className="flex items-center justify-between p-4 border rounded-lg"
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="min-w-0 flex-1">
-                        <h3 className="font-medium text-gray-900 truncate">
-                          {transaction.id}
-                        </h3>
-                        <p className="text-sm text-gray-500 truncate">
-                          {transaction.customer}
-                        </p>
+              {formattedWithdrawals.length === 0 ? (
+                <div className="text-center py-8">
+                  <p className="text-gray-500">
+                    No withdrawals found matching your criteria.
+                  </p>
+                </div>
+              ) : (
+                formattedWithdrawals.map((withdrawal) => (
+                  <div
+                    key={withdrawal.id}
+                    className="flex items-center justify-between p-4 border rounded-lg"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="min-w-0 flex-1">
+                          <h3 className="font-medium text-gray-900 truncate">
+                            WTH-{withdrawal.id}
+                          </h3>
+                          <p className="text-sm text-gray-500 truncate">
+                            {withdrawal.vendorName} ({withdrawal.vendorEmail})
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {getStatusIcon(withdrawal.status)}
+                          <Badge className={getStatusColor(withdrawal.status)}>
+                            {withdrawal.status}
+                          </Badge>
+                        </div>
                       </div>
-                      <Badge className={getStatusColor(transaction.status)}>
-                        {transaction.status}
-                      </Badge>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                        <div className="min-w-0">
+                          <span className="text-gray-500">Amount:</span>
+                          <span className="ml-1 font-medium text-[#00453e]">
+                            {withdrawal.amount}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-gray-500">Payment Method:</span>
+                          <span className="ml-1 font-medium">
+                            {withdrawal.bankDetails.payment_method || "bKash"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-gray-500">Account:</span>
+                          <span className="ml-1 font-medium">
+                            {withdrawal.bankDetails.bkash_number ||
+                              withdrawal.bankDetails.account_number ||
+                              "N/A"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-gray-500">Requested:</span>
+                          <span className="ml-1 font-medium">
+                            {withdrawal.date}
+                          </span>
+                        </div>
+                      </div>
+                      {withdrawal.processedDate && (
+                        <div className="mt-2 text-xs text-gray-500">
+                          Processed: {withdrawal.processedDate}
+                        </div>
+                      )}
                     </div>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                      <div className="min-w-0">
-                        <span className="text-gray-500">Event:</span>
-                        <span className="ml-1 font-medium truncate block">
-                          {transaction.event}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-gray-500">Method:</span>
-                        <span className="ml-1 font-medium">
-                          {transaction.method}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-gray-500">Amount:</span>
-                        <span className="ml-1 font-medium text-[#00453e]">
-                          {transaction.amount}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-gray-500">Fees:</span>
-                        <span className="ml-1 font-medium">
-                          {transaction.fees}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="mt-2 text-xs text-gray-500">
-                      {transaction.date}
-                    </div>
-                  </div>
-                  <div className="flex gap-2 ml-4 flex-shrink-0">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="bg-transparent"
-                    >
-                      <Eye className="h-4 w-4" />
-                    </Button>
-                    {transaction.status === "completed" && (
+                    <div className="flex gap-2 ml-4 flex-shrink-0">
                       <Button
                         size="sm"
                         variant="outline"
                         className="bg-transparent"
                       >
-                        Refund
+                        <Eye className="h-4 w-4" />
                       </Button>
-                    )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setSelectedWithdrawal(withdrawal);
+                          setIsStatusModalOpen(true);
+                        }}
+                        className="text-blue-600 hover:text-blue-700 bg-transparent"
+                      >
+                        <Settings className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Payment Methods Analytics */}
+      {/* Withdrawal Analytics */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>Payment Methods Distribution</CardTitle>
-            <CardDescription>Breakdown of payment methods used</CardDescription>
+            <CardTitle>Withdrawal Status Distribution</CardTitle>
+            <CardDescription>
+              Breakdown of withdrawal request statuses
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               {[
-                { method: "Credit Card", percentage: 65, amount: "$1,851,972" },
-                { method: "PayPal", percentage: 20, amount: "$569,530" },
-                { method: "Apple Pay", percentage: 10, amount: "$284,765" },
-                { method: "Bank Transfer", percentage: 5, amount: "$142,383" },
+                {
+                  status: "Pending",
+                  count: withdrawals.filter((w) => w.status === "pending")
+                    .length,
+                  percentage: 40,
+                  color: "bg-yellow-500",
+                },
+                {
+                  status: "Approved",
+                  count: withdrawals.filter((w) => w.status === "approved")
+                    .length,
+                  percentage: 35,
+                  color: "bg-green-500",
+                },
+                {
+                  status: "Completed",
+                  count: withdrawals.filter((w) => w.status === "completed")
+                    .length,
+                  percentage: 20,
+                  color: "bg-blue-500",
+                },
+                {
+                  status: "Rejected",
+                  count: withdrawals.filter((w) => w.status === "rejected")
+                    .length,
+                  percentage: 5,
+                  color: "bg-red-500",
+                },
               ].map((item) => (
-                <div key={item.method} className="space-y-2">
+                <div key={item.status} className="space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span>{item.method}</span>
-                    <span className="font-medium">{item.amount}</span>
+                    <span>{item.status}</span>
+                    <span className="font-medium">{item.count} requests</span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div
-                      className="bg-[#00453e] h-2 rounded-full"
+                      className={`${item.color} h-2 rounded-full`}
                       style={{ width: `${item.percentage}%` }}
                     ></div>
                   </div>
@@ -333,57 +471,33 @@ export default function AdminPayments() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Refund Requests</CardTitle>
-            <CardDescription>
-              Recent refund requests requiring attention
-            </CardDescription>
+            <CardTitle>Recent Activity</CardTitle>
+            <CardDescription>Latest withdrawal status updates</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {[
-                {
-                  id: "REF-001",
-                  customer: "Alice Cooper",
-                  amount: "$150.00",
-                  reason: "Event cancelled",
-                  status: "pending",
-                },
-                {
-                  id: "REF-002",
-                  customer: "Bob Johnson",
-                  amount: "$75.00",
-                  reason: "Duplicate purchase",
-                  status: "approved",
-                },
-                {
-                  id: "REF-003",
-                  customer: "Carol Smith",
-                  amount: "$200.00",
-                  reason: "Unable to attend",
-                  status: "pending",
-                },
-              ].map((refund) => (
+              {formattedWithdrawals.slice(0, 5).map((withdrawal) => (
                 <div
-                  key={refund.id}
+                  key={withdrawal.id}
                   className="flex items-center justify-between p-3 border rounded-lg"
                 >
                   <div>
-                    <p className="font-medium text-gray-900">{refund.id}</p>
-                    <p className="text-sm text-gray-500">{refund.customer}</p>
-                    <p className="text-xs text-gray-400">{refund.reason}</p>
+                    <p className="font-medium text-gray-900">
+                      WTH-{withdrawal.id}
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      {withdrawal.vendorName}
+                    </p>
+                    <p className="text-xs text-gray-400">
+                      Requested {withdrawal.date}
+                    </p>
                   </div>
                   <div className="text-right">
                     <p className="font-medium text-[#00453e]">
-                      {refund.amount}
+                      {withdrawal.amount}
                     </p>
-                    <Badge
-                      className={
-                        refund.status === "pending"
-                          ? "bg-yellow-500"
-                          : "bg-green-500"
-                      }
-                    >
-                      {refund.status}
+                    <Badge className={getStatusColor(withdrawal.status)}>
+                      {withdrawal.status}
                     </Badge>
                   </div>
                 </div>
@@ -392,6 +506,19 @@ export default function AdminPayments() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Withdrawal Status Update Modal */}
+      <WithdrawalStatusModal
+        isOpen={isStatusModalOpen}
+        onClose={() => {
+          setIsStatusModalOpen(false);
+          setSelectedWithdrawal(null);
+        }}
+        withdrawal={selectedWithdrawal}
+        onSuccess={() => {
+          fetchData(); // Refresh data after status update
+        }}
+      />
     </div>
   );
 }
